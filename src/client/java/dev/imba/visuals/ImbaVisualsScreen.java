@@ -4,274 +4,355 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 public final class ImbaVisualsScreen extends Screen {
-    private static final int GLASS = 0xC9161D2B;
-    private static final int GLASS_DEEP = 0xD90C1320;
-    private static final int GLASS_CARD = 0xA92B394B;
-    private static final int GLASS_HOVER = 0xC0445A70;
-    private static final int EDGE = 0x668FE8E2;
-    private static final int[] ACCENTS = {0xFF91F0E2, 0xFF8BB8FF, 0xFFC49BFF, 0xFFFFB28B, 0xFFFF91B8, 0xFFB4E58C};
-    private static int accentIndex = 0;
-    private static int accentColor() { return ACCENTS[Math.floorMod(accentIndex, ACCENTS.length)]; }
-    private static final int WHITE = 0xFFF3F8FC;
-    private static final int MUTED = 0xFF9BAEC0;
-
-    private static final String[] TABS = {"Обзор", "Интерфейс"};
-    // Only implemented interface controls are exposed; unfinished gameplay modules are intentionally hidden.
-    private static final String[][] MODULES = {
-        {"Компактный режим меню", "Цвет акцента", "Подсказки управления"}
+    private static final int[] ACCENTS = {0xFF8DE7D5, 0xFF8DBBFF, 0xFFC49AFF, 0xFFFFB18B, 0xFFFF91B8, 0xFFB4E58C};
+    private static final String[] CATEGORIES = {"Главная", "Интерфейс", "О проекте"};
+    private static final String[] SETTINGS = {
+        "Компактное меню", "Цвет акцента", "Подсказки", "Статусная строка",
+        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек"
+    };
+    private static final String[] DESCRIPTIONS = {
+        "Уменьшает размеры окна меню",
+        "Переключает цветовую тему",
+        "Показывает подсказки управления",
+        "Показывает версию и горячую клавишу",
+        "Меняет прозрачность стеклянной панели",
+        "Меняет размер интерфейса",
+        "Переключает стиль карточек",
+        "Меняет расстояние между карточками"
     };
 
-    // Static state survives closing and reopening the menu.
-    private static boolean compactMode = false;
+    private static boolean compactMode;
     private static boolean showHints = true;
-    private int selectedTab = 0;
-    private int scrollOffset = 0;
-    private boolean draggingScrollbar = false;
-    private int selectedModule = -1;
+    private static boolean showStatus = true;
+    private static boolean roundedCards = true;
+    private static boolean denseCards;
+    private static int accentIndex;
+    private static int opacityIndex = 2;
+    private static int scaleIndex = 1;
 
-    private boolean settingsOpen = false;
+    private static final int[] OPACITIES = {0xB0, 0xC8, 0xE0, 0xF2};
+    private static final float[] SCALES = {0.88F, 1.0F, 1.08F, 1.16F};
+
+    private int selectedCategory;
+    private int selectedSetting = -1;
+    private int scrollOffset;
+    private String search = "";
+    private boolean settingsOpen;
+
+    private int menuX, menuY, menuW, menuH, sideW, contentX, contentW;
 
     public ImbaVisualsScreen() {
-        super(Component.literal("IMBA Visuals — Liquid Glass"));
+        super(Component.literal("IMBA Visuals"));
+    }
+
+    private int accent() { return ACCENTS[Math.floorMod(accentIndex, ACCENTS.length)]; }
+    private int panel() { return (OPACITIES[opacityIndex] << 24) | 0x101A29; }
+    private int card() { return (OPACITIES[opacityIndex] - 18 << 24) | 0x26364A; }
+
+    private void layout() {
+        float scale = SCALES[scaleIndex];
+        int baseW = compactMode ? 560 : 650;
+        int baseH = compactMode ? 340 : 390;
+        menuW = Math.min((int)(baseW * scale), this.width - 16);
+        menuH = Math.min((int)(baseH * scale), this.height - 16);
+        menuX = (this.width - menuW) / 2;
+        menuY = (this.height - menuH) / 2;
+        sideW = 142;
+        contentX = menuX + sideW + 22;
+        contentW = menuW - sideW - 40;
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        int w = Math.min(compactMode ? 540 : 610, this.width - 20);
-        int h = Math.min(compactMode ? 330 : 370, this.height - 20);
-        int x = (this.width - w) / 2;
-        int y = (this.height - h) / 2;
-        int side = 132;
+        layout();
+        g.fill(0, 0, width, height, 0x68050A12);
+        g.fill(menuX - 2, menuY - 2, menuX + menuW + 2, menuY + menuH + 2, 0x668DE7D5);
+        g.fill(menuX, menuY, menuX + menuW, menuY + menuH, panel());
+        g.fill(menuX + 1, menuY + 1, menuX + menuW - 1, menuY + 3, 0x99FFFFFF);
+        g.fill(menuX + sideW, menuY + 5, menuX + sideW + 1, menuY + menuH - 5, 0x447DE7D5);
 
-        // Layered translucent surfaces emulate a soft liquid-glass finish.
-        g.fill(0, 0, this.width, this.height, 0x35101824);
-        g.fill(x - 2, y - 2, x + w + 2, y + h + 2, EDGE);
-        g.fill(x, y, x + w, y + h, GLASS);
-        g.fill(x + 1, y + 1, x + w - 1, y + 3, 0x88E6FFFF);
-        g.fill(x + 1, y + 4, x + side, y + h - 1, GLASS_DEEP);
-        g.fill(x + side, y + 4, x + side + 1, y + h - 4, 0x447FE6DE);
+        drawSidebar(g);
+        drawTopbar(g, mouseX, mouseY);
+        if (selectedCategory == 0) drawHome(g);
+        else if (selectedCategory == 1) drawSettingsList(g, mouseX, mouseY);
+        else drawAbout(g);
 
-        // Soft glass highlights.
-        g.fill(x + 12, y + 10, x + w - 12, y + 11, 0x25FFFFFF);
-        g.fill(x + 12, y + 11, x + 13, y + 48, 0x20FFFFFF);
-        g.fill(x + w - 16, y + 14, x + w - 15, y + h - 16, 0x18FFFFFF);
+        if (settingsOpen && selectedSetting >= 0) drawSettingsPanel(g);
+    }
 
-        g.fill(x + 18, y + 18, x + 47, y + 47, accentColor());
-        g.fill(x + 20, y + 20, x + 45, y + 45, 0xFF1A3440);
-        g.text(this.font, "I", x + 29, y + 27, accentColor());
-        g.text(this.font, "IMBA", x + 56, y + 20, WHITE);
-        g.text(this.font, "LIQUID GLASS", x + 56, y + 34, accentColor());
-        g.text(this.font, "26.2  •  FABRIC", x + 17, y + h - 26, MUTED);
+    private void drawSidebar(GuiGraphicsExtractor g) {
+        g.fill(menuX + 1, menuY + 4, menuX + sideW, menuY + menuH - 1, 0xC90A111D);
+        g.fill(menuX + 17, menuY + 17, menuX + 45, menuY + 45, accent());
+        g.fill(menuX + 19, menuY + 19, menuX + 43, menuY + 43, 0xFF182A3A);
+        g.text(font, "I", menuX + 28, menuY + 25, accent());
+        g.text(font, "IMBA", menuX + 53, menuY + 19, 0xFFF3F7FC);
+        g.text(font, "VISUALS", menuX + 53, menuY + 33, accent());
 
-        for (int i = 0; i < TABS.length; i++) {
-            int ty = y + 62 + i * 35;
-            boolean active = selectedTab == i;
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            int yy = menuY + 70 + i * 36;
+            boolean active = selectedCategory == i;
             if (active) {
-                g.fill(x + 10, ty - 6, x + side - 10, ty + 23, 0xB33B5967);
-                g.fill(x + 10, ty - 6, x + 13, ty + 23, accentColor());
-                g.fill(x + side - 13, ty - 3, x + side - 12, ty + 20, 0x5591F0E2);
+                g.fill(menuX + 10, yy - 5, menuX + sideW - 10, yy + 23, 0xB13B5368);
+                g.fill(menuX + 10, yy - 5, menuX + 13, yy + 23, accent());
             }
-            g.text(this.font, TABS[i], x + 23, ty + 3, active ? WHITE : MUTED);
+            g.text(font, CATEGORIES[i], menuX + 23, yy + 4, active ? 0xFFF3F7FC : 0xFF9AABBE);
         }
+        if (showStatus) {
+            g.fill(menuX + 14, menuY + menuH - 48, menuX + sideW - 14, menuY + menuH - 47, 0x335D7388);
+            g.text(font, "FABRIC  •  26.2", menuX + 17, menuY + menuH - 36, 0xFF91A7BA);
+            g.text(font, "RIGHT SHIFT", menuX + 17, menuY + menuH - 22, accent());
+        }
+    }
 
-        int contentX = x + side + 22;
-        g.text(this.font, selectedTab == 0 ? "Добро пожаловать" : TABS[selectedTab], contentX, y + 20, WHITE);
-        g.text(this.font, selectedTab == 0 ? "Стеклянный интерфейс • персональная настройка" : "ПКМ по карточке — открыть параметры модуля", contentX, y + 35, MUTED);
-
-        if (selectedTab == 0) {
-            drawOverview(g, x, y, w, h, contentX);
+    private void drawTopbar(GuiGraphicsExtractor g, int mx, int my) {
+        String title = CATEGORIES[selectedCategory];
+        g.text(font, title, contentX, menuY + 17, 0xFFF2F6FB);
+        g.text(font, selectedCategory == 1 ? "Настройки интерфейса и поведения меню" : "IMBA Visuals • Fabric client", contentX, menuY + 32, 0xFF9AABBE);
+        if (selectedCategory == 1) {
+            int sx = menuX + menuW - 166, sy = menuY + 13;
+            g.fill(sx, sy, sx + 148, sy + 25, 0xA92C3B50);
+            g.text(font, search.isEmpty() ? "Поиск настроек..." : search, sx + 9, sy + 8, search.isEmpty() ? 0xFF91A2B4 : 0xFFF4F7FA);
         } else {
-            drawModules(g, x, y, w, contentX, mouseX, mouseY);
+            int bx = menuX + menuW - 42, by = menuY + 14;
+            g.fill(bx, by, bx + 25, by + 23, mx >= bx && mx <= bx + 25 && my >= by && my <= by + 23 ? accent() : 0xA92C3B50);
+            g.text(font, "×", bx + 9, by + 6, 0xFFF5F8FC);
         }
-
-        if (settingsOpen && selectedModule >= 0) {
-            drawSettings(g, x, y, w, h);
-        }
+        g.fill(contentX, menuY + 52, menuX + menuW - 17, menuY + 53, 0x335D7388);
     }
 
-    private void drawOverview(GuiGraphicsExtractor g, int x, int y, int w, int h, int cx) {
-        int cardW = (w - 132 - 64) / 2;
-        String[] titles = {"Визуальные модули", "Настройка интерфейса", "Управление", "Производительность"};
-        String[] desc = {"Большая коллекция эффектов и HUD", "Стекло, цвет, прозрачность и анимации", "ПКМ — параметры • ЛКМ — включить", "Отдельные профили для слабых устройств"};
-        for (int i = 0; i < 4; i++) {
-            int col = i % 2;
-            int row = i / 2;
-            int bx = cx + col * (cardW + 12);
-            int by = y + 66 + row * 104;
-            glassCard(g, bx, by, cardW, 88, false);
-            g.text(this.font, titles[i], bx + 13, by + 15, WHITE);
-            g.text(this.font, desc[i], bx + 13, by + 34, MUTED);
-            g.text(this.font, i == 0 ? "100+ идей и параметров" : i == 1 ? "Liquid Glass" : i == 2 ? "Right Shift" : "Low-End режим", bx + 13, by + 61, accentColor());
+    private void drawHome(GuiGraphicsExtractor g) {
+        int y = menuY + 72;
+        int gap = 12;
+        int cw = (contentW - gap) / 2;
+        homeCard(g, contentX, y, cw, 94, "НАСТРОЙКИ", "Персонализируй меню IMBA", "8 параметров интерфейса");
+        homeCard(g, contentX + cw + gap, y, cw, 94, "УПРАВЛЕНИЕ", "Открытие меню", "Right Shift");
+        homeCard(g, contentX, y + 108, cw, 94, "ТЕМА", "Текущий акцентный цвет", "Цвет " + (accentIndex + 1) + " / " + ACCENTS.length);
+        homeCard(g, contentX + cw + gap, y + 108, cw, 94, "СОВМЕСТИМОСТЬ", "Клиентская часть Fabric", "Minecraft 26.2");
+        g.text(font, "Открой «Интерфейс», чтобы изменить параметры.", contentX, menuY + menuH - 31, 0xFF9AABBE);
+    }
+
+    private void homeCard(GuiGraphicsExtractor g, int x, int y, int w, int h, String title, String desc, String foot) {
+        drawCard(g, x, y, w, h, false);
+        g.text(font, title, x + 13, y + 14, accent());
+        g.text(font, desc, x + 13, y + 39, 0xFFF0F4F9);
+        g.text(font, foot, x + 13, y + 66, 0xFF9AABBE);
+    }
+
+    private void drawSettingsList(GuiGraphicsExtractor g, int mx, int my) {
+        int visible = 6;
+        int count = 0;
+        for (int i = 0; i < SETTINGS.length; i++) {
+            if (matches(i)) count++;
         }
-        g.text(this.font, "Выбери раздел слева, чтобы открыть модули.", cx, y + h - 38, MUTED);
-    }
-
-    private void drawModules(GuiGraphicsExtractor g, int x, int y, int w, int cx, int mx, int my) {
-        int cardW = (w - 132 - 64) / 2;
-        int total = MODULES[selectedTab - 1].length;
-        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, total - 6)));
-        for (int i = 0; i < Math.min(6, total); i++) {
-            int col = i % 2, row = i / 2;
-            int moduleIndex = scrollOffset + i;
-            int bx = cx + col * (cardW + 10), by = y + 57 + row * 73;
-            boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61;
-            glassCard(g, bx, by, cardW, 61, hover);
-            g.text(this.font, MODULES[selectedTab - 1][moduleIndex], bx + 10, by + 10, WHITE);
-            g.text(this.font, showHints ? "Нажми, чтобы изменить" : "Настройка интерфейса", bx + 10, by + 31, MUTED);
-            boolean on = moduleEnabled(moduleIndex);
-            g.fill(bx + cardW - 43, by + 10, bx + cardW - 10, by + 26, on ? 0xFF3B8F83 : 0xFF4A5666);
-            g.fill(bx + (on ? cardW - 24 : cardW - 41), by + 12, bx + (on ? cardW - 13 : cardW - 30), by + 24, WHITE);
-            g.text(this.font, on ? "ON" : "OFF", bx + cardW - 39, by + 39, on ? accentColor() : MUTED);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, count - visible)));
+        int index = 0;
+        int cardW = (contentW - 12) / 2;
+        int rowGap = denseCards ? 66 : 78;
+        for (int i = 0; i < SETTINGS.length; i++) {
+            if (!matches(i)) continue;
+            if (index >= scrollOffset && index < scrollOffset + visible) {
+                int visibleIndex = index - scrollOffset;
+                int col = visibleIndex % 2;
+                int row = visibleIndex / 2;
+                int bx = contentX + col * (cardW + 12);
+                int by = menuY + 66 + row * rowGap;
+                boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 58;
+                drawCard(g, bx, by, cardW, 58, hover);
+                g.text(font, SETTINGS[i], bx + 10, by + 9, 0xFFF1F5FA);
+                if (showHints) g.text(font, DESCRIPTIONS[i], bx + 10, by + 27, 0xFF9AABBE);
+                String value = valueOf(i);
+                g.text(font, value, bx + 10, by + 43, accent());
+                g.fill(bx + cardW - 34, by + 10, bx + cardW - 10, by + 22, isEnabled(i) ? 0xFF398D80 : 0xFF465365);
+                g.fill(bx + (isEnabled(i) ? cardW - 22 : cardW - 33), by + 12, bx + (isEnabled(i) ? cardW - 13 : cardW - 24), by + 20, 0xFFF4F7FB);
+            }
+            index++;
         }
-        int trackX = x + w - 20, trackY = y + 60, trackH = 214;
-        int thumbH = Math.max(30, trackH * Math.min(6, total) / total);
-        int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
-        g.fill(trackX, trackY, trackX + 5, trackY + trackH, 0x664A5B6C);
-        g.fill(trackX - 2, thumbY, trackX + 7, thumbY + thumbH, accentColor());
-        if (showHints) g.text(this.font, "Эти параметры меняют само меню IMBA.", cx, y + 294, MUTED);
+        if (count == 0) g.text(font, "Ничего не найдено. Измени запрос.", contentX, menuY + 92, 0xFF9AABBE);
+        if (showHints) g.text(font, "ЛКМ — быстро изменить  •  ПКМ — подробные настройки", contentX, menuY + menuH - 25, 0xFF9AABBE);
     }
 
-    private void drawSettings(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-        int sw = Math.min(300, w - 34);
-        int sh = 220;
-        int sx = x + (w - sw) / 2;
-        int sy = y + (h - sh) / 2;
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x77050A12);
-        g.fill(sx - 2, sy - 2, sx + sw + 2, sy + sh + 2, EDGE);
-        g.fill(sx, sy, sx + sw, sy + sh, 0xF01B2938);
-        g.fill(sx + 2, sy + 2, sx + sw - 2, sy + 4, 0xA9E9FFFF);
-        g.text(this.font, "ПАРАМЕТРЫ МОДУЛЯ", sx + 16, sy + 15, accentColor());
-        g.text(this.font, MODULES[selectedTab - 1][selectedModule], sx + 16, sy + 34, WHITE);
-        g.text(this.font, "Основные настройки", sx + 16, sy + 66, MUTED);
-        g.text(this.font, "Текущее значение:", sx + 16, sy + 91, WHITE);
-        g.text(this.font, selectedModule == 0 ? (compactMode ? "Компактный режим: ВКЛ" : "Компактный режим: ВЫКЛ")
-            : selectedModule == 1 ? "Цвет акцента: " + (accentIndex + 1) + " / " + ACCENTS.length
-            : (showHints ? "Подсказки: ВКЛ" : "Подсказки: ВЫКЛ"), sx + 16, sy + 119, WHITE);
-        g.text(this.font, "ЛКМ по карточке — изменить значение", sx + 16, sy + 147, MUTED);
-        g.text(this.font, "ЛКМ по строке — изменить • ПКМ — закрыть", sx + 16, sy + 201, MUTED);
+    private boolean matches(int index) {
+        if (search.isEmpty()) return true;
+        String q = search.toLowerCase(java.util.Locale.ROOT);
+        return SETTINGS[index].toLowerCase(java.util.Locale.ROOT).contains(q)
+            || DESCRIPTIONS[index].toLowerCase(java.util.Locale.ROOT).contains(q);
     }
 
-    private static boolean moduleEnabled(int index) {
-        return switch (index) {
+    private String valueOf(int i) {
+        return switch (i) {
+            case 0 -> compactMode ? "Включено" : "Выключено";
+            case 1 -> "Цвет " + (accentIndex + 1);
+            case 2 -> showHints ? "Включено" : "Выключено";
+            case 3 -> showStatus ? "Включено" : "Выключено";
+            case 4 -> new String[]{"Низкая", "Средняя", "Высокая", "Максимальная"}[opacityIndex];
+            case 5 -> new String[]{"88%", "100%", "108%", "116%"}[scaleIndex];
+            case 6 -> roundedCards ? "Включено" : "Выключено";
+            case 7 -> denseCards ? "Плотно" : "Свободно";
+            default -> "";
+        };
+    }
+
+    private boolean isEnabled(int i) {
+        return switch (i) {
             case 0 -> compactMode;
             case 1 -> true;
             case 2 -> showHints;
+            case 3 -> showStatus;
+            case 4 -> opacityIndex >= 2;
+            case 5 -> scaleIndex == 1;
+            case 6 -> roundedCards;
+            case 7 -> denseCards;
             default -> false;
         };
     }
 
-    private static void activateModule(int index) {
-        switch (index) {
+    private void activate(int i) {
+        switch (i) {
             case 0 -> compactMode = !compactMode;
             case 1 -> accentIndex = (accentIndex + 1) % ACCENTS.length;
             case 2 -> showHints = !showHints;
+            case 3 -> showStatus = !showStatus;
+            case 4 -> opacityIndex = (opacityIndex + 1) % OPACITIES.length;
+            case 5 -> scaleIndex = (scaleIndex + 1) % SCALES.length;
+            case 6 -> roundedCards = !roundedCards;
+            case 7 -> denseCards = !denseCards;
             default -> { }
         }
     }
 
-    private void glassCard(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
-        int fill = hover ? GLASS_HOVER : GLASS_CARD;
-        g.fill(x + 4, y, x + w - 4, y + h, fill);
-        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
-        g.fill(x, y + 4, x + w, y + h - 4, fill);
-        g.fill(x + 5, y + 1, x + w - 5, y + 2, 0x447DE3DA);
-        g.fill(x + 5, y + 2, x + w - 5, y + 3, 0x44FFFFFF);
+    private void drawSettingsPanel(GuiGraphicsExtractor g) {
+        int sw = Math.min(330, menuW - 36), sh = 230;
+        int sx = menuX + (menuW - sw) / 2, sy = menuY + (menuH - sh) / 2;
+        g.fill(menuX + 1, menuY + 1, menuX + menuW - 1, menuY + menuH - 1, 0x88040A12);
+        g.fill(sx - 2, sy - 2, sx + sw + 2, sy + sh + 2, accent());
+        g.fill(sx, sy, sx + sw, sy + sh, 0xF0182433);
+        g.text(font, "НАСТРОЙКА", sx + 16, sy + 15, accent());
+        g.text(font, SETTINGS[selectedSetting], sx + 16, sy + 37, 0xFFF3F7FC);
+        g.text(font, DESCRIPTIONS[selectedSetting], sx + 16, sy + 62, 0xFF9AABBE);
+        g.fill(sx + 16, sy + 91, sx + sw - 16, sy + 92, 0x335D7388);
+        g.text(font, "Текущее значение", sx + 16, sy + 108, 0xFF9AABBE);
+        g.text(font, valueOf(selectedSetting), sx + 16, sy + 132, 0xFFF3F7FC);
+        g.fill(sx + 16, sy + 160, sx + sw - 16, sy + 190, 0xB13B5368);
+        g.text(font, "Нажми здесь, чтобы изменить", sx + 28, sy + 171, 0xFFF3F7FC);
+        g.text(font, "ЛКМ — изменить   •   ПКМ — закрыть", sx + 16, sy + 211, 0xFF9AABBE);
+    }
+
+    private void drawAbout(GuiGraphicsExtractor g) {
+        drawCard(g, contentX, menuY + 72, contentW, 115, false);
+        g.text(font, "IMBA VISUALS", contentX + 15, menuY + 91, accent());
+        g.text(font, "Клиентский мод для Fabric 26.2", contentX + 15, menuY + 117, 0xFFF2F6FB);
+        g.text(font, "Меню открывается клавишей Right Shift.", contentX + 15, menuY + 143, 0xFF9AABBE);
+        g.text(font, "Новые игровые визуалы будут добавляться после проверки.", contentX + 15, menuY + 164, 0xFF9AABBE);
+    }
+
+    private void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
+        int fill = hover ? 0xD0445B70 : card();
+        if (roundedCards) {
+            g.fill(x + 4, y, x + w - 4, y + h, fill);
+            g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
+            g.fill(x, y + 4, x + w, y + h - 4, fill);
+        } else {
+            g.fill(x, y, x + w, y + h, fill);
+        }
+        g.fill(x + 7, y + 1, x + w - 7, y + 2, 0x44FFFFFF);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        layout();
         int button = event.button();
-        double mx = event.x();
-        double my = event.y();
-        int w = Math.min(compactMode ? 540 : 610, this.width - 20);
-        int h = Math.min(compactMode ? 330 : 370, this.height - 20);
-        int x = (this.width - w) / 2;
-        int y = (this.height - h) / 2;
-        int side = 132;
-
+        int mx = (int)event.x(), my = (int)event.y();
         if (settingsOpen) {
-            int sw = Math.min(300, w - 34);
-            int sh = 220;
-            int sx = x + (w - sw) / 2;
-            int sy = y + (h - sh) / 2;
+            int sw = Math.min(330, menuW - 36), sh = 230;
+            int sx = menuX + (menuW - sw) / 2, sy = menuY + (menuH - sh) / 2;
             if (button == 1 || mx < sx || mx > sx + sw || my < sy || my > sy + sh) {
                 settingsOpen = false;
                 return true;
             }
-            if (my >= sy + 82 && my <= sy + 150) {
-                activateModule(selectedModule);
-                return true;
-            }
+            if (my >= sy + 155 && my <= sy + 195) activate(selectedSetting);
             return true;
         }
-
-        if (mx >= x && mx <= x + side && my >= y + 56 && my < y + 56 + TABS.length * 35) {
-            selectedTab = Math.min(TABS.length - 1, Math.max(0, (int) ((my - (y + 56)) / 35)));
-            selectedModule = -1;
+        if (selectedCategory != 1 && mx >= menuX + menuW - 48 && my >= menuY + 8 && my <= menuY + 48) {
+            onClose();
+            return true;
+        }
+        if (mx >= menuX && mx <= menuX + sideW && my >= menuY + 65 && my <= menuY + 65 + CATEGORIES.length * 36) {
+            selectedCategory = Math.max(0, Math.min(CATEGORIES.length - 1, (my - menuY - 65) / 36));
             scrollOffset = 0;
             return true;
         }
-
-        if (selectedTab > 0 && mx >= x + side + 15) {
-            int cardW = (w - 132 - 64) / 2;
-            int trackX = x + w - 20, trackY = y + 60, trackH = 214;
-            int total = MODULES[selectedTab - 1].length;
-            int thumbH = Math.max(30, trackH * 6 / total);
-            int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
-            if (mx >= trackX - 5 && mx <= trackX + 12 && my >= trackY && my <= trackY + trackH) {
-                draggingScrollbar = true;
-                scrollOffset = Math.max(0, Math.min(total - 6,
-                    (int)Math.round((my - trackY - thumbH / 2.0) * (total - 6) / Math.max(1.0, trackH - thumbH))));
-                return true;
-            }
-            for (int i = 0; i < Math.min(6, total); i++) {
-                int col = i % 2, row = i / 2;
-                int bx = x + side + 22 + col * (cardW + 10);
-                int by = y + 57 + row * 73;
-                if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61) {
-                    selectedModule = scrollOffset + i;
-                    if (button == 1) settingsOpen = true;
-                    else if (button == 0) activateModule(selectedModule);
-                    return true;
+        if (selectedCategory == 1) {
+            int sx = menuX + menuW - 166, sy = menuY + 13;
+            if (mx >= sx && mx <= sx + 148 && my >= sy && my <= sy + 25) return true;
+            int visible = 6, index = 0, cardW = (contentW - 12) / 2, rowGap = denseCards ? 66 : 78;
+            for (int i = 0; i < SETTINGS.length; i++) {
+                if (!matches(i)) continue;
+                if (index >= scrollOffset && index < scrollOffset + visible) {
+                    int vi = index - scrollOffset, col = vi % 2, row = vi / 2;
+                    int bx = contentX + col * (cardW + 12), by = menuY + 66 + row * rowGap;
+                    if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + 58) {
+                        selectedSetting = i;
+                        if (button == 1) settingsOpen = true;
+                        else if (button == 0) activate(i);
+                        return true;
+                    }
                 }
+                index++;
             }
+        }
+        if (selectedCategory == 0 && mx >= contentX && my >= menuY + 72 && my <= menuY + 286) {
+            selectedCategory = 1;
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (selectedCategory == 1 && !settingsOpen && !Character.isISOControl(character)) {
+            search += character;
+            scrollOffset = 0;
+            return true;
+        }
+        return super.charTyped(character, modifiers);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (settingsOpen) settingsOpen = false;
+            else onClose();
+            return true;
+        }
+        if (selectedCategory == 1 && !settingsOpen) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
+                search = search.substring(0, search.length() - 1);
+                scrollOffset = 0;
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER) {
+                search = "";
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (selectedTab > 0 && !settingsOpen) {
-            int total = MODULES[selectedTab - 1].length;
-            scrollOffset = Math.max(0, Math.min(Math.max(0, total - 6), scrollOffset - (int)Math.signum(verticalAmount) * 2));
+        if (selectedCategory == 1 && !settingsOpen) {
+            int count = 0;
+            for (int i = 0; i < SETTINGS.length; i++) if (matches(i)) count++;
+            scrollOffset = Math.max(0, Math.min(Math.max(0, count - 6), scrollOffset - (int)Math.signum(verticalAmount) * 2));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (draggingScrollbar && selectedTab > 0) {
-            int total = MODULES[selectedTab - 1].length;
-            int trackY = (this.height - Math.min(370, this.height - 20)) / 2 + 60, trackH = 214;
-            int thumbH = Math.max(30, trackH * 6 / total);
-            scrollOffset = Math.max(0, Math.min(total - 6, (int)Math.round((event.y() - trackY - thumbH / 2.0) * (total - 6) / Math.max(1.0, trackH - thumbH))));
-            return true;
-        }
-        return super.mouseDragged(event, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        draggingScrollbar = false;
-        return super.mouseReleased(event);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+    public boolean isPauseScreen() { return false; }
 }
