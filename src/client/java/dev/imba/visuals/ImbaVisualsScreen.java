@@ -3,6 +3,8 @@ package dev.imba.visuals;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -11,7 +13,7 @@ public final class ImbaVisualsScreen extends Screen {
     private static final String[] CATEGORIES = {"Главная", "Интерфейс", "О проекте"};
     private static final String[] SETTINGS = {
         "Компактное меню", "Цвет акцента", "Подсказки", "Статусная строка",
-        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек"
+        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек", "Fullbright", "HUD", "Координаты"
     };
     private static final String[] DESCRIPTIONS = {
         "Уменьшает размеры окна меню",
@@ -21,7 +23,10 @@ public final class ImbaVisualsScreen extends Screen {
         "Меняет прозрачность стеклянной панели",
         "Меняет размер интерфейса",
         "Переключает стиль карточек",
-        "Меняет расстояние между карточками"
+        "Меняет расстояние между карточками",
+        "Максимальная яркость мира (клиентская настройка)",
+        "Показывает FPS и состояние модулей",
+        "Добавляет координаты игрока в HUD"
     };
 
     private static boolean compactMode;
@@ -192,6 +197,9 @@ public final class ImbaVisualsScreen extends Screen {
             case 5 -> new String[]{"88%", "100%", "108%", "116%"}[scaleIndex];
             case 6 -> roundedCards ? "Включено" : "Выключено";
             case 7 -> denseCards ? "Плотно" : "Свободно";
+            case 8 -> ImbaVisualsClient.isFullbright() ? "Включено" : "Выключено";
+            case 9 -> ImbaVisualsClient.isHudEnabled() ? "Включено" : "Выключено";
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled() ? "Включено" : "Выключено";
             default -> "";
         };
     }
@@ -206,6 +214,9 @@ public final class ImbaVisualsScreen extends Screen {
             case 5 -> scaleIndex == 1;
             case 6 -> roundedCards;
             case 7 -> denseCards;
+            case 8 -> ImbaVisualsClient.isFullbright();
+            case 9 -> ImbaVisualsClient.isHudEnabled();
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled();
             default -> false;
         };
     }
@@ -220,6 +231,9 @@ public final class ImbaVisualsScreen extends Screen {
             case 5 -> scaleIndex = (scaleIndex + 1) % SCALES.length;
             case 6 -> roundedCards = !roundedCards;
             case 7 -> denseCards = !denseCards;
+            case 8 -> ImbaVisualsClient.toggleFullbright();
+            case 9 -> ImbaVisualsClient.toggleHud();
+            case 10 -> ImbaVisualsClient.toggleCoordinates();
             default -> { }
         }
     }
@@ -312,17 +326,19 @@ public final class ImbaVisualsScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(char character, int modifiers) {
-        if (selectedCategory == 1 && !settingsOpen && !Character.isISOControl(character)) {
-            search += character;
+    public boolean charTyped(CharacterEvent event) {
+        String typed = event.codepointAsString();
+        if (selectedCategory == 1 && !settingsOpen && event.isAllowedChatCharacter()) {
+            search += typed;
             scrollOffset = 0;
             return true;
         }
-        return super.charTyped(character, modifiers);
+        return super.charTyped(event);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (settingsOpen) settingsOpen = false;
             else onClose();
@@ -339,7 +355,7 @@ public final class ImbaVisualsScreen extends Screen {
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
