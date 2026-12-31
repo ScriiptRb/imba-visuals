@@ -59,11 +59,11 @@ public final class ImbaVisualsScreen extends Screen {
         g.fill(x + 12, y + 11, x + 13, y + 48, 0x20FFFFFF);
         g.fill(x + w - 16, y + 14, x + w - 15, y + h - 16, 0x18FFFFFF);
 
-        g.fill(x + 18, y + 18, x + 47, y + 47, ACCENT);
+        g.fill(x + 18, y + 18, x + 47, y + 47, accentColor());
         g.fill(x + 20, y + 20, x + 45, y + 45, 0xFF1A3440);
-        g.text(this.font, "I", x + 29, y + 27, ACCENT);
+        g.text(this.font, "I", x + 29, y + 27, accentColor());
         g.text(this.font, "IMBA", x + 56, y + 20, WHITE);
-        g.text(this.font, "LIQUID GLASS", x + 56, y + 34, ACCENT);
+        g.text(this.font, "LIQUID GLASS", x + 56, y + 34, accentColor());
         g.text(this.font, "26.2  •  FABRIC", x + 17, y + h - 26, MUTED);
 
         for (int i = 0; i < TABS.length; i++) {
@@ -71,7 +71,7 @@ public final class ImbaVisualsScreen extends Screen {
             boolean active = selectedTab == i;
             if (active) {
                 g.fill(x + 10, ty - 6, x + side - 10, ty + 23, 0xB33B5967);
-                g.fill(x + 10, ty - 6, x + 13, ty + 23, ACCENT);
+                g.fill(x + 10, ty - 6, x + 13, ty + 23, accentColor());
                 g.fill(x + side - 13, ty - 3, x + side - 12, ty + 20, 0x5591F0E2);
             }
             g.text(this.font, TABS[i], x + 23, ty + 3, active ? WHITE : MUTED);
@@ -104,7 +104,7 @@ public final class ImbaVisualsScreen extends Screen {
             glassCard(g, bx, by, cardW, 88, false);
             g.text(this.font, titles[i], bx + 13, by + 15, WHITE);
             g.text(this.font, desc[i], bx + 13, by + 34, MUTED);
-            g.text(this.font, i == 0 ? "100+ идей и параметров" : i == 1 ? "Liquid Glass" : i == 2 ? "Right Shift" : "Low-End режим", bx + 13, by + 61, ACCENT);
+            g.text(this.font, i == 0 ? "100+ идей и параметров" : i == 1 ? "Liquid Glass" : i == 2 ? "Right Shift" : "Low-End режим", bx + 13, by + 61, accentColor());
         }
         g.text(this.font, "Выбери раздел слева, чтобы открыть модули.", cx, y + h - 38, MUTED);
     }
@@ -124,13 +124,13 @@ public final class ImbaVisualsScreen extends Screen {
             boolean on = moduleEnabled(moduleIndex);
             g.fill(bx + cardW - 43, by + 10, bx + cardW - 10, by + 26, on ? 0xFF3B8F83 : 0xFF4A5666);
             g.fill(bx + (on ? cardW - 24 : cardW - 41), by + 12, bx + (on ? cardW - 13 : cardW - 30), by + 24, WHITE);
-            g.text(this.font, on ? "ON" : "OFF", bx + cardW - 39, by + 39, on ? ACCENT : MUTED);
+            g.text(this.font, on ? "ON" : "OFF", bx + cardW - 39, by + 39, on ? accentColor() : MUTED);
         }
         int trackX = x + w - 20, trackY = y + 60, trackH = 214;
-        int thumbH = Math.max(30, trackH * 6 / total);
+        int thumbH = Math.max(30, trackH * Math.min(6, total) / total);
         int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
         g.fill(trackX, trackY, trackX + 5, trackY + trackH, 0x664A5B6C);
-        g.fill(trackX - 2, thumbY, trackX + 7, thumbY + thumbH, ACCENT);
+        g.fill(trackX - 2, thumbY, trackX + 7, thumbY + thumbH, accentColor());
         if (showHints) g.text(this.font, "Эти параметры меняют само меню IMBA.", cx, y + 294, MUTED);
     }
 
@@ -143,7 +143,7 @@ public final class ImbaVisualsScreen extends Screen {
         g.fill(sx - 2, sy - 2, sx + sw + 2, sy + sh + 2, EDGE);
         g.fill(sx, sy, sx + sw, sy + sh, 0xF01B2938);
         g.fill(sx + 2, sy + 2, sx + sw - 2, sy + 4, 0xA9E9FFFF);
-        g.text(this.font, "ПАРАМЕТРЫ МОДУЛЯ", sx + 16, sy + 15, ACCENT);
+        g.text(this.font, "ПАРАМЕТРЫ МОДУЛЯ", sx + 16, sy + 15, accentColor());
         g.text(this.font, MODULES[selectedTab - 1][selectedModule], sx + 16, sy + 34, WHITE);
         g.text(this.font, "Основные настройки", sx + 16, sy + 66, MUTED);
         g.text(this.font, "Текущее значение:", sx + 16, sy + 91, WHITE);
@@ -186,8 +186,8 @@ public final class ImbaVisualsScreen extends Screen {
         int button = event.button();
         double mx = event.x();
         double my = event.y();
-        int w = Math.min(610, this.width - 20);
-        int h = Math.min(370, this.height - 20);
+        int w = Math.min(compactMode ? 540 : 610, this.width - 20);
+        int h = Math.min(compactMode ? 330 : 370, this.height - 20);
         int x = (this.width - w) / 2;
         int y = (this.height - h) / 2;
         int side = 132;
