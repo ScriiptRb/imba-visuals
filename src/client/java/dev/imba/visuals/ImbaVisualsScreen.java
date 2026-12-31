@@ -26,7 +26,7 @@ public final class ImbaVisualsScreen extends Screen {
     };
 
     private final boolean[][] enabled = new boolean[MODULES.length][20];
-    private int selectedTab = 0;
+    private int selectedTab = 0;\n    private int pageIndex = 0;
     private int selectedModule = -1;
     private int accentIndex = 0;
     private boolean settingsOpen = false;
@@ -118,15 +118,15 @@ public final class ImbaVisualsScreen extends Screen {
             int by = y + 62 + row * 76;
             boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 64;
             glassCard(g, bx, by, cardW, 64, hover);
-            String name = MODULES[selectedTab - 1][index];
+            int moduleIndex = pageIndex * 8 + index;\n            String name = MODULES[selectedTab - 1][moduleIndex];
             g.text(this.font, name, bx + 12, by + 12, WHITE);
             g.text(this.font, "ПКМ: настройки", bx + 12, by + 32, MUTED);
-            boolean on = enabled[selectedTab - 1][index];
+            boolean on = enabled[selectedTab - 1][moduleIndex];
             g.fill(bx + cardW - 49, by + 13, bx + cardW - 14, by + 31, on ? 0xFF3B8F83 : 0xFF4A5666);
             g.fill(bx + (on ? cardW - 27 : cardW - 46), by + 15, bx + (on ? cardW - 16 : cardW - 35), by + 29, WHITE);
             g.text(this.font, on ? "ON" : "OFF", bx + cardW - 47, by + 42, on ? ACCENT : MUTED);
         }
-        g.text(this.font, "Показано 8 из 20 • всего 120 модулей каталога", cx, y + 386, MUTED);
+        g.text(this.font, "Страница " + (pageIndex + 1) + "/3   •   " + (pageIndex * 8 + 1) + "–" + Math.min(20, pageIndex * 8 + 8) + " из 20", cx, y + 386, MUTED);\n        g.text(this.font, "‹", x + w - 76, y + 386, pageIndex > 0 ? ACCENT : MUTED);\n        g.text(this.font, "›", x + w - 40, y + 386, pageIndex < 2 ? ACCENT : MUTED);
     }
 
     private void drawSettings(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -204,7 +204,7 @@ public final class ImbaVisualsScreen extends Screen {
                     if (button == 1) {
                         settingsOpen = true;
                     } else if (button == 0) {
-                        enabled[selectedTab - 1][i] = !enabled[selectedTab - 1][i];
+                        enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
                     }
                     return true;
                 }
