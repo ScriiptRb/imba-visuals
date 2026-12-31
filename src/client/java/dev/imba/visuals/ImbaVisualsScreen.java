@@ -27,7 +27,8 @@ public final class ImbaVisualsScreen extends Screen {
 
     private final boolean[][] enabled = new boolean[MODULES.length][20];
     private int selectedTab = 0;
-    private int pageIndex = 0;
+    private int scrollOffset = 0;
+    private boolean draggingScrollbar = false;
     private int selectedModule = -1;
     private int accentIndex = 0;
     private boolean settingsOpen = false;
@@ -40,11 +41,11 @@ public final class ImbaVisualsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        int w = Math.min(690, this.width - 24);
-        int h = Math.min(430, this.height - 24);
+        int w = Math.min(610, this.width - 20);
+        int h = Math.min(370, this.height - 20);
         int x = (this.width - w) / 2;
         int y = (this.height - h) / 2;
-        int side = 150;
+        int side = 132;
 
         // Layered translucent surfaces emulate a soft liquid-glass finish.
         g.fill(0, 0, this.width, this.height, 0x35101824);
@@ -67,7 +68,7 @@ public final class ImbaVisualsScreen extends Screen {
         g.text(this.font, "26.2  •  FABRIC", x + 17, y + h - 26, MUTED);
 
         for (int i = 0; i < TABS.length; i++) {
-            int ty = y + 68 + i * 39;
+            int ty = y + 62 + i * 35;
             boolean active = selectedTab == i;
             if (active) {
                 g.fill(x + 10, ty - 6, x + side - 10, ty + 23, 0xB33B5967);
@@ -93,7 +94,7 @@ public final class ImbaVisualsScreen extends Screen {
     }
 
     private void drawOverview(GuiGraphicsExtractor g, int x, int y, int w, int h, int cx) {
-        int cardW = (w - 150 - 58) / 2;
+        int cardW = (w - 132 - 64) / 2;
         String[] titles = {"Визуальные модули", "Настройка интерфейса", "Управление", "Производительность"};
         String[] desc = {"Большая коллекция эффектов и HUD", "Стекло, цвет, прозрачность и анимации", "ПКМ — параметры • ЛКМ — включить", "Отдельные профили для слабых устройств"};
         for (int i = 0; i < 4; i++) {
@@ -110,27 +111,29 @@ public final class ImbaVisualsScreen extends Screen {
     }
 
     private void drawModules(GuiGraphicsExtractor g, int x, int y, int w, int cx, int mx, int my) {
-        int cardW = (w - 150 - 58) / 2;
-        for (int i = 0; i < 8; i++) {
-            int col = i % 2;
-            int row = i / 2;
-            int index = i;
-            int bx = cx + col * (cardW + 12);
-            int by = y + 62 + row * 76;
-            boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 64;
-            glassCard(g, bx, by, cardW, 64, hover);
-            int moduleIndex = pageIndex * 8 + index;
-            String name = MODULES[selectedTab - 1][moduleIndex];
-            g.text(this.font, name, bx + 12, by + 12, WHITE);
-            g.text(this.font, "ПКМ: настройки", bx + 12, by + 32, MUTED);
+        int cardW = (w - 132 - 64) / 2;
+        int total = MODULES[selectedTab - 1].length;
+        scrollOffset = Math.max(0, Math.min(scrollOffset, total - 6));
+        for (int i = 0; i < 6; i++) {
+            int col = i % 2, row = i / 2;
+            int moduleIndex = scrollOffset + i;
+            int bx = cx + col * (cardW + 10), by = y + 57 + row * 73;
+            boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61;
+            glassCard(g, bx, by, cardW, 61, hover);
+            g.text(this.font, MODULES[selectedTab - 1][moduleIndex], bx + 10, by + 10, WHITE);
+            g.text(this.font, "ЛКМ: вкл. • ПКМ: параметры", bx + 10, by + 31, MUTED);
             boolean on = enabled[selectedTab - 1][moduleIndex];
-            g.fill(bx + cardW - 49, by + 13, bx + cardW - 14, by + 31, on ? 0xFF3B8F83 : 0xFF4A5666);
-            g.fill(bx + (on ? cardW - 27 : cardW - 46), by + 15, bx + (on ? cardW - 16 : cardW - 35), by + 29, WHITE);
-            g.text(this.font, on ? "ON" : "OFF", bx + cardW - 47, by + 42, on ? ACCENT : MUTED);
+            g.fill(bx + cardW - 43, by + 10, bx + cardW - 10, by + 26, on ? 0xFF3B8F83 : 0xFF4A5666);
+            g.fill(bx + (on ? cardW - 24 : cardW - 41), by + 12, bx + (on ? cardW - 13 : cardW - 30), by + 24, WHITE);
+            g.text(this.font, on ? "ON" : "OFF", bx + cardW - 39, by + 39, on ? ACCENT : MUTED);
         }
-        g.text(this.font, "Страница " + (pageIndex + 1) + "/3   •   " + (pageIndex * 8 + 1) + "–" + Math.min(20, pageIndex * 8 + 8) + " из 20", cx, y + 386, MUTED);
-        g.text(this.font, "‹", x + w - 76, y + 386, pageIndex > 0 ? ACCENT : MUTED);
-        g.text(this.font, "›", x + w - 40, y + 386, pageIndex < 2 ? ACCENT : MUTED);
+        int trackX = x + w - 20, trackY = y + 60, trackH = 214;
+        int thumbH = Math.max(30, trackH * 6 / total);
+        int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
+        g.fill(trackX, trackY, trackX + 5, trackY + trackH, 0x664A5B6C);
+        g.fill(trackX - 2, thumbY, trackX + 7, thumbY + thumbH, ACCENT);
+        g.text(this.font, (scrollOffset + 1) + "–" + Math.min(total, scrollOffset + 6) + " / " + total, cx, y + 294, MUTED);
+        g.text(this.font, "Колёсико мыши или перетаскивание ползунка", cx, y + 312, MUTED);
     }
 
     private void drawSettings(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -153,10 +156,12 @@ public final class ImbaVisualsScreen extends Screen {
     }
 
     private void glassCard(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0x447DE3DA);
-        g.fill(x, y, x + w, y + h, hover ? GLASS_HOVER : GLASS_CARD);
-        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x44FFFFFF);
-        g.fill(x + 2, y + 3, x + 3, y + h - 2, 0x22FFFFFF);
+        int fill = hover ? GLASS_HOVER : GLASS_CARD;
+        g.fill(x + 4, y, x + w - 4, y + h, fill);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, fill);
+        g.fill(x, y + 4, x + w, y + h - 4, fill);
+        g.fill(x + 5, y + 1, x + w - 5, y + 2, 0x447DE3DA);
+        g.fill(x + 5, y + 2, x + w - 5, y + 3, 0x44FFFFFF);
     }
 
     @Override
@@ -193,6 +198,7 @@ public final class ImbaVisualsScreen extends Screen {
         if (mx >= x && mx <= x + side && my >= y + 62 && my < y + 62 + TABS.length * 39) {
             selectedTab = Math.min(TABS.length - 1, Math.max(0, (int) ((my - (y + 62)) / 39)));
             selectedModule = -1;
+            scrollOffset = 0;
             return true;
         }
 
@@ -215,6 +221,34 @@ public final class ImbaVisualsScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (selectedTab > 0 && !settingsOpen) {
+            int total = MODULES[selectedTab - 1].length;
+            scrollOffset = Math.max(0, Math.min(total - 6, scrollOffset - (int)Math.signum(verticalAmount) * 2));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingScrollbar && selectedTab > 0) {
+            int total = MODULES[selectedTab - 1].length;
+            int trackY = (this.height - Math.min(370, this.height - 20)) / 2 + 60, trackH = 214;
+            int thumbH = Math.max(30, trackH * 6 / total);
+            scrollOffset = Math.max(0, Math.min(total - 6, (int)Math.round((event.y() - trackY - thumbH / 2.0) * (total - 6) / Math.max(1.0, trackH - thumbH))));
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        draggingScrollbar = false;
+        return super.mouseReleased(event);
     }
 
     @Override
