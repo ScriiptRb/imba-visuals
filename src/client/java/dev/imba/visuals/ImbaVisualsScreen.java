@@ -13,7 +13,7 @@ public final class ImbaVisualsScreen extends Screen {
     private static final String[] CATEGORIES = {"Главная", "Интерфейс", "О проекте"};
     private static final String[] SETTINGS = {
         "Компактное меню", "Цвет акцента", "Подсказки", "Статусная строка",
-        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек", "Fullbright", "HUD", "Координаты"
+        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек", "Fullbright", "HUD", "Координаты", "Target ESP"
     };
     private static final String[] DESCRIPTIONS = {
         "Уменьшает размеры окна меню",
@@ -176,7 +176,7 @@ public final class ImbaVisualsScreen extends Screen {
             }
             index++;
         }
-        if (count == 0) g.text(font, "Ничего не найдено. Измени запрос.", contentX, menuY + 92, 0xFF9AABBE);
+        if (count == 0) g.text(font, "Ничего не найдено. Измени запрос.", contentX, menuY + 92, 0xFF9AABBE);\n        int trackX = menuX + menuW - 13, trackY = menuY + 68, trackH = menuH - 124;\n        g.fill(trackX, trackY, trackX + 4, trackY + trackH, 0x553F566B);\n        int maxScroll = Math.max(0, count - visible);\n        int thumbH = Math.max(22, trackH * visible / Math.max(visible, count));\n        int thumbY = trackY + (maxScroll == 0 ? 0 : (trackH - thumbH) * scrollOffset / maxScroll);\n        g.fill(trackX - 2, thumbY, trackX + 6, thumbY + thumbH, accent());
         if (showHints) g.text(font, "ЛКМ — быстро изменить  •  ПКМ — подробные настройки", contentX, menuY + menuH - 25, 0xFF9AABBE);
     }
 
@@ -199,7 +199,7 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards ? "Плотно" : "Свободно";
             case 8 -> ImbaVisualsClient.isFullbright() ? "Включено" : "Выключено";
             case 9 -> ImbaVisualsClient.isHudEnabled() ? "Включено" : "Выключено";
-            case 10 -> ImbaVisualsClient.isCoordinatesEnabled() ? "Включено" : "Выключено";
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled() ? "Включено" : "Выключено";\n            case 11 -> ImbaVisualsClient.isTargetEspEnabled() ? "Включено" : "Выключено";
             default -> "";
         };
     }
@@ -216,7 +216,7 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards;
             case 8 -> ImbaVisualsClient.isFullbright();
             case 9 -> ImbaVisualsClient.isHudEnabled();
-            case 10 -> ImbaVisualsClient.isCoordinatesEnabled();
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled();\n            case 11 -> ImbaVisualsClient.isTargetEspEnabled();
             default -> false;
         };
     }
@@ -233,7 +233,7 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards = !denseCards;
             case 8 -> ImbaVisualsClient.toggleFullbright();
             case 9 -> ImbaVisualsClient.toggleHud();
-            case 10 -> ImbaVisualsClient.toggleCoordinates();
+            case 10 -> ImbaVisualsClient.toggleCoordinates();\n            case 11 -> ImbaVisualsClient.toggleTargetEsp();
             default -> { }
         }
     }
