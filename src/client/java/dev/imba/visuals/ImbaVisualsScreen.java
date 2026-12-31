@@ -17,27 +17,21 @@ public final class ImbaVisualsScreen extends Screen {
     private static final int WHITE = 0xFFF3F8FC;
     private static final int MUTED = 0xFF9BAEC0;
 
-    private static final String[] TABS = {"Обзор", "Визуалы", "Игрок", "Мир", "HUD", "Производительность", "Настройки"};
+    private static final String[] TABS = {"Обзор", "Интерфейс"};
+    // Only implemented interface controls are exposed; unfinished gameplay modules are intentionally hidden.
     private static final String[][] MODULES = {
-        {"Панель Liquid Glass", "Анимированный интерфейс", "Подсветка предметов", "Контур сущностей", "Свечение блоков", "Цветные облака", "Частицы окружения", "Туман и атмосфера", "Плавная камера", "Кинематографичная камера", "Покачивание предмета", "Анимация взмаха", "Анимация рук", "Эффект попадания", "Траектория частиц", "Подсветка дропа", "Подсветка сундуков", "Контур руды", "Цвет неба", "Цвет воды"},
-        {"Поза игрока", "Индикатор брони", "Прочность предмета", "Индикатор эффектов", "Панель экипировки", "Информация о руке", "Анимация смены слота", "Быстрая смена слота", "Подсказка предмета", "Компактный инвентарь", "Подсветка пустых слотов", "Подсветка редких предметов", "Счётчик тотемов", "Счётчик стрел", "Счётчик еды", "Индикатор опыта", "Индикатор здоровья", "Индикатор голода", "Индикатор дыхания", "Индикатор скорости"},
-        {"Компас", "Координаты", "Направление взгляда", "Биом на экране", "Время мира", "Погода", "Высота Y", "Информация о блоке", "Подсказка блока", "Радиус чанков", "Границы чанков", "Сетка мира", "Маркер дома", "Маркер смерти", "Метки друзей", "Мини-карта HUD", "Путь до метки", "Цветовые зоны", "Инфо о сущности", "Инфо о жидкости"},
-        {"Редактор HUD", "FPS счётчик", "График FPS", "Время кадра", "CPS счётчик", "Пинг HUD", "Координаты HUD", "Кейстроки", "Индикатор мыши", "Прицел", "Кастомный прицел", "Броня HUD", "Эффекты HUD", "Список модулей", "Уведомления", "Часы HUD", "Скорость игрока", "Память Java", "Счётчик предметов", "Режим скриншота"},
-        {"Низкие частицы", "Упрощённые облака", "Быстрый HUD", "Снижение анимаций", "Оптимизация меню", "Скрыть туман", "Снижение вспышек", "Профиль Low-End", "Монитор памяти", "График кадров", "Индикатор лагов", "Автопрофиль графики", "Тихие уведомления", "Компактные эффекты", "Упрощённая погода", "Ограничение частиц", "Плавная прокрутка", "Быстрое открытие меню", "Профиль сбалансированный", "Профиль качество"},
-        {"Тема интерфейса", "Цвет акцента", "Прозрачность стекла", "Сила блика", "Скорость анимаций", "Скругление карточек", "Масштаб интерфейса", "Положение меню", "Звуки интерфейса", "Подсказки модулей", "Поиск модулей", "Горячие клавиши", "Профили настроек", "Сохранить профиль", "Сбросить профиль", "Экспорт настроек", "Импорт настроек", "Режим для Pojav", "Сенсорное управление", "О программе"}
+        {"Компактный режим меню", "Цвет акцента", "Подсказки управления"}
     };
 
     // Static state survives closing and reopening the menu.
-    private static final boolean[][] enabled = new boolean[MODULES.length][20];
-    private static final int[][] displayModes = new int[MODULES.length][20];
-    private static final int[][] intensities = new int[MODULES.length][20];
+    private static boolean compactMode = false;
+    private static boolean showHints = true;
     private int selectedTab = 0;
     private int scrollOffset = 0;
     private boolean draggingScrollbar = false;
     private int selectedModule = -1;
 
     private boolean settingsOpen = false;
-    private static boolean compactMode = false;
 
     public ImbaVisualsScreen() {
         super(Component.literal("IMBA Visuals — Liquid Glass"));
@@ -46,8 +40,8 @@ public final class ImbaVisualsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         super.extractRenderState(g, mouseX, mouseY, delta);
-        int w = Math.min(610, this.width - 20);
-        int h = Math.min(370, this.height - 20);
+        int w = Math.min(compactMode ? 540 : 610, this.width - 20);
+        int h = Math.min(compactMode ? 330 : 370, this.height - 20);
         int x = (this.width - w) / 2;
         int y = (this.height - h) / 2;
         int side = 132;
@@ -118,16 +112,16 @@ public final class ImbaVisualsScreen extends Screen {
     private void drawModules(GuiGraphicsExtractor g, int x, int y, int w, int cx, int mx, int my) {
         int cardW = (w - 132 - 64) / 2;
         int total = MODULES[selectedTab - 1].length;
-        scrollOffset = Math.max(0, Math.min(scrollOffset, total - 6));
-        for (int i = 0; i < 6; i++) {
+        scrollOffset = Math.max(0, Math.min(scrollOffset, Math.max(0, total - 6)));
+        for (int i = 0; i < Math.min(6, total); i++) {
             int col = i % 2, row = i / 2;
             int moduleIndex = scrollOffset + i;
             int bx = cx + col * (cardW + 10), by = y + 57 + row * 73;
             boolean hover = mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61;
             glassCard(g, bx, by, cardW, 61, hover);
             g.text(this.font, MODULES[selectedTab - 1][moduleIndex], bx + 10, by + 10, WHITE);
-            g.text(this.font, "ЛКМ: вкл. • ПКМ: параметры", bx + 10, by + 31, MUTED);
-            boolean on = enabled[selectedTab - 1][moduleIndex];
+            g.text(this.font, showHints ? "Нажми, чтобы изменить" : "Настройка интерфейса", bx + 10, by + 31, MUTED);
+            boolean on = moduleEnabled(moduleIndex);
             g.fill(bx + cardW - 43, by + 10, bx + cardW - 10, by + 26, on ? 0xFF3B8F83 : 0xFF4A5666);
             g.fill(bx + (on ? cardW - 24 : cardW - 41), by + 12, bx + (on ? cardW - 13 : cardW - 30), by + 24, WHITE);
             g.text(this.font, on ? "ON" : "OFF", bx + cardW - 39, by + 39, on ? ACCENT : MUTED);
@@ -137,8 +131,7 @@ public final class ImbaVisualsScreen extends Screen {
         int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
         g.fill(trackX, trackY, trackX + 5, trackY + trackH, 0x664A5B6C);
         g.fill(trackX - 2, thumbY, trackX + 7, thumbY + thumbH, ACCENT);
-        g.text(this.font, (scrollOffset + 1) + "–" + Math.min(total, scrollOffset + 6) + " / " + total, cx, y + 294, MUTED);
-        g.text(this.font, "Колёсико мыши или перетаскивание ползунка", cx, y + 312, MUTED);
+        if (showHints) g.text(this.font, "Эти параметры меняют само меню IMBA.", cx, y + 294, MUTED);
     }
 
     private void drawSettings(GuiGraphicsExtractor g, int x, int y, int w, int h) {
@@ -153,11 +146,30 @@ public final class ImbaVisualsScreen extends Screen {
         g.text(this.font, "ПАРАМЕТРЫ МОДУЛЯ", sx + 16, sy + 15, ACCENT);
         g.text(this.font, MODULES[selectedTab - 1][selectedModule], sx + 16, sy + 34, WHITE);
         g.text(this.font, "Основные настройки", sx + 16, sy + 66, MUTED);
-        g.text(this.font, "Включить модуль: " + (enabled[selectedTab - 1][selectedModule] ? "ДА" : "НЕТ"), sx + 16, sy + 91, WHITE);
-        g.text(this.font, "Режим: " + new String[]{"Стандартный", "Компактный", "Расширенный"}[displayModes[selectedTab - 1][selectedModule] % 3], sx + 16, sy + 119, WHITE);
-        g.text(this.font, "Интенсивность: " + intensities[selectedTab - 1][selectedModule] + "%", sx + 16, sy + 147, WHITE);
-        g.text(this.font, "Цвет темы: " + (accentIndex + 1) + " / " + ACCENTS.length, sx + 16, sy + 175, WHITE);
+        g.text(this.font, "Текущее значение:", sx + 16, sy + 91, WHITE);
+        g.text(this.font, selectedModule == 0 ? (compactMode ? "Компактный режим: ВКЛ" : "Компактный режим: ВЫКЛ")
+            : selectedModule == 1 ? "Цвет акцента: " + (accentIndex + 1) + " / " + ACCENTS.length
+            : (showHints ? "Подсказки: ВКЛ" : "Подсказки: ВЫКЛ"), sx + 16, sy + 119, WHITE);
+        g.text(this.font, "ЛКМ по карточке — изменить значение", sx + 16, sy + 147, MUTED);
         g.text(this.font, "ЛКМ по строке — изменить • ПКМ — закрыть", sx + 16, sy + 201, MUTED);
+    }
+
+    private static boolean moduleEnabled(int index) {
+        return switch (index) {
+            case 0 -> compactMode;
+            case 1 -> true;
+            case 2 -> showHints;
+            default -> false;
+        };
+    }
+
+    private static void activateModule(int index) {
+        switch (index) {
+            case 0 -> compactMode = !compactMode;
+            case 1 -> accentIndex = (accentIndex + 1) % ACCENTS.length;
+            case 2 -> showHints = !showHints;
+            default -> { }
+        }
     }
 
     private void glassCard(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean hover) {
@@ -189,22 +201,8 @@ public final class ImbaVisualsScreen extends Screen {
                 settingsOpen = false;
                 return true;
             }
-            if (my >= sy + 82 && my <= sy + 108) {
-                enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
-                return true;
-            }
-            if (my >= sy + 112 && my < sy + 140) {
-                displayModes[selectedTab - 1][selectedModule] =
-                    (displayModes[selectedTab - 1][selectedModule] + 1) % 3;
-                return true;
-            }
-            if (my >= sy + 140 && my < sy + 166) {
-                intensities[selectedTab - 1][selectedModule] =
-                    (intensities[selectedTab - 1][selectedModule] + 10) % 110;
-                return true;
-            }
-            if (my >= sy + 166 && my <= sy + 194) {
-                accentIndex = (accentIndex + 1) % ACCENTS.length;
+            if (my >= sy + 82 && my <= sy + 150) {
+                activateModule(selectedModule);
                 return true;
             }
             return true;
@@ -229,14 +227,14 @@ public final class ImbaVisualsScreen extends Screen {
                     (int)Math.round((my - trackY - thumbH / 2.0) * (total - 6) / Math.max(1.0, trackH - thumbH))));
                 return true;
             }
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < Math.min(6, total); i++) {
                 int col = i % 2, row = i / 2;
                 int bx = x + side + 22 + col * (cardW + 10);
                 int by = y + 57 + row * 73;
                 if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61) {
                     selectedModule = scrollOffset + i;
                     if (button == 1) settingsOpen = true;
-                    else if (button == 0) enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
+                    else if (button == 0) activateModule(selectedModule);
                     return true;
                 }
             }
@@ -248,7 +246,7 @@ public final class ImbaVisualsScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (selectedTab > 0 && !settingsOpen) {
             int total = MODULES[selectedTab - 1].length;
-            scrollOffset = Math.max(0, Math.min(total - 6, scrollOffset - (int)Math.signum(verticalAmount) * 2));
+            scrollOffset = Math.max(0, Math.min(Math.max(0, total - 6), scrollOffset - (int)Math.signum(verticalAmount) * 2));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
