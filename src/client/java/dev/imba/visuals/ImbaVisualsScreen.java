@@ -169,11 +169,11 @@ public final class ImbaVisualsScreen extends Screen {
         int button = event.button();
         double mx = event.x();
         double my = event.y();
-        int w = Math.min(690, this.width - 24);
-        int h = Math.min(430, this.height - 24);
+        int w = Math.min(610, this.width - 20);
+        int h = Math.min(370, this.height - 20);
         int x = (this.width - w) / 2;
         int y = (this.height - h) / 2;
-        int side = 150;
+        int side = 132;
 
         if (settingsOpen) {
             int sw = Math.min(300, w - 34);
@@ -195,27 +195,33 @@ public final class ImbaVisualsScreen extends Screen {
             return true;
         }
 
-        if (mx >= x && mx <= x + side && my >= y + 62 && my < y + 62 + TABS.length * 39) {
-            selectedTab = Math.min(TABS.length - 1, Math.max(0, (int) ((my - (y + 62)) / 39)));
+        if (mx >= x && mx <= x + side && my >= y + 56 && my < y + 56 + TABS.length * 35) {
+            selectedTab = Math.min(TABS.length - 1, Math.max(0, (int) ((my - (y + 56)) / 35)));
             selectedModule = -1;
             scrollOffset = 0;
             return true;
         }
 
         if (selectedTab > 0 && mx >= x + side + 15) {
-            int cardW = (w - 150 - 58) / 2;
-            for (int i = 0; i < 8; i++) {
-                int col = i % 2;
-                int row = i / 2;
-                int bx = x + side + 22 + col * (cardW + 12);
-                int by = y + 62 + row * 76;
-                if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + 64) {
-                    selectedModule = i;
-                    if (button == 1) {
-                        settingsOpen = true;
-                    } else if (button == 0) {
-                        enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
-                    }
+            int cardW = (w - 132 - 64) / 2;
+            int trackX = x + w - 20, trackY = y + 60, trackH = 214;
+            int total = MODULES[selectedTab - 1].length;
+            int thumbH = Math.max(30, trackH * 6 / total);
+            int thumbY = trackY + (trackH - thumbH) * scrollOffset / Math.max(1, total - 6);
+            if (mx >= trackX - 5 && mx <= trackX + 12 && my >= trackY && my <= trackY + trackH) {
+                draggingScrollbar = true;
+                scrollOffset = Math.max(0, Math.min(total - 6,
+                    (int)Math.round((my - trackY - thumbH / 2.0) * (total - 6) / Math.max(1.0, trackH - thumbH))));
+                return true;
+            }
+            for (int i = 0; i < 6; i++) {
+                int col = i % 2, row = i / 2;
+                int bx = x + side + 22 + col * (cardW + 10);
+                int by = y + 57 + row * 73;
+                if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + 61) {
+                    selectedModule = scrollOffset + i;
+                    if (button == 1) settingsOpen = true;
+                    else if (button == 0) enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
                     return true;
                 }
             }
