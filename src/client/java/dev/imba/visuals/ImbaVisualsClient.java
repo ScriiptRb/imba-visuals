@@ -17,17 +17,21 @@ public final class ImbaVisualsClient implements ClientModInitializer {
     private static KeyMapping fullbrightKey;
     private static KeyMapping hudKey;
     private static KeyMapping coordinatesKey;
+    private static KeyMapping targetEspKey;
 
     private static boolean fullbright;
     private static boolean hudEnabled = true;
     private static boolean coordinatesEnabled = true;
     private static boolean zoomActive;
+    private static boolean targetEspEnabled;
     private static double previousGamma = 1.0;
     private static int previousFov = 70;
 
     public static boolean isFullbright() { return fullbright; }
     public static boolean isHudEnabled() { return hudEnabled; }
     public static boolean isCoordinatesEnabled() { return coordinatesEnabled; }
+    public static boolean isTargetEspEnabled() { return targetEspEnabled; }
+    public static void toggleTargetEsp() { targetEspEnabled = !targetEspEnabled; }
 
     public static void toggleFullbright() {
         Minecraft client = Minecraft.getInstance();
@@ -57,6 +61,8 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                 new KeyMapping("key.imba_visuals.hud", GLFW.GLFW_KEY_F7, CATEGORY));
         coordinatesKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.imba_visuals.coordinates", GLFW.GLFW_KEY_F8, CATEGORY));
+        targetEspKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.imba_visuals.target_esp", GLFW.GLFW_KEY_F9, CATEGORY));
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("imba_visuals", "status_hud"),
@@ -74,6 +80,20 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                                 client.player.getX(), client.player.getY(), client.player.getZ()),
                                 12, y + 24, 0xFFB7C7D6);
                     }
+                    if (targetEspEnabled && client.level != null) {
+                        net.minecraft.world.entity.player.Player target = client.level.players().stream()
+                                .filter(p -> p != client.player && p.isAlive() && client.player.hasLineOfSight(p))
+                                .filter(p -> client.player.distanceTo(p) <= 32.0F)
+                                .min(java.util.Comparator.comparingDouble(client.player::distanceTo))
+                                .orElse(null);
+                        int ty = coordinatesEnabled ? y + 38 : y + 24;
+                        if (target != null) {
+                            graphics.fill(7, ty - 3, 190, ty + 22, 0xAA14283A);
+                            graphics.text(client.font, "TARGET  " + target.getName().getString(), 12, ty, 0xFFFFB38A);
+                            graphics.text(client.font, String.format(java.util.Locale.ROOT, "%.1f blocks", client.player.distanceTo(target)),
+                                    12, ty + 11, 0xFFEAF2F8);
+                        }
+                    }
                 });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -88,6 +108,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
             while (fullbrightKey.consumeClick()) toggleFullbright();
             while (hudKey.consumeClick()) toggleHud();
             while (coordinatesKey.consumeClick()) toggleCoordinates();
+            while (targetEspKey.consumeClick()) toggleTargetEsp();
 
             boolean wantsZoom = zoomKey.isDown() && client.player != null && client.gui.screen() == null;
             if (wantsZoom && !zoomActive) {
