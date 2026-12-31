@@ -17,13 +17,13 @@ public final class ImbaVisualsClient implements ClientModInitializer {
     private static KeyMapping fullbrightKey;
     private static KeyMapping hudKey;
     private static KeyMapping coordinatesKey;
-    private static KeyMapping targetEspKey;
+    private static KeyMapping targetEspKey;\n    private static KeyMapping targetHealthKey;
 
     private static boolean fullbright;
     private static boolean hudEnabled = true;
     private static boolean coordinatesEnabled = true;
     private static boolean zoomActive;
-    private static boolean targetEspEnabled;
+    private static boolean targetEspEnabled;\n    private static boolean targetHealthEnabled = true;\n    private static boolean skyColorEnabled;\n    private static int skyColorIndex;\n    private static final int[][] SKY_COLORS = {{90, 170, 255}, {170, 110, 255}, {255, 120, 150}, {90, 220, 180}, {255, 190, 90}, {235, 245, 255}};
     private static double previousGamma = 1.0;
     private static int previousFov = 70;
 
@@ -31,7 +31,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
     public static boolean isHudEnabled() { return hudEnabled; }
     public static boolean isCoordinatesEnabled() { return coordinatesEnabled; }
     public static boolean isTargetEspEnabled() { return targetEspEnabled; }
-    public static void toggleTargetEsp() { targetEspEnabled = !targetEspEnabled; }
+    public static void toggleTargetEsp() { targetEspEnabled = !targetEspEnabled; }\n    public static boolean isTargetHealthEnabled() { return targetHealthEnabled; }\n    public static void toggleTargetHealth() { targetHealthEnabled = !targetHealthEnabled; }\n    public static boolean isSkyColorEnabled() { return skyColorEnabled; }\n    public static void toggleSkyColor() { skyColorEnabled = !skyColorEnabled; }\n    public static void cycleSkyColor() { skyColorIndex = (skyColorIndex + 1) % SKY_COLORS.length; skyColorEnabled = true; }\n    public static net.minecraft.world.phys.Vec3 getSkyColor() { int[] rgb = SKY_COLORS[skyColorIndex]; return new net.minecraft.world.phys.Vec3(rgb[0] / 255.0, rgb[1] / 255.0, rgb[2] / 255.0); }
 
     public static void toggleFullbright() {
         Minecraft client = Minecraft.getInstance();
@@ -80,7 +80,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                                 client.player.getX(), client.player.getY(), client.player.getZ()),
                                 12, y + 24, 0xFFB7C7D6);
                     }
-                    if (targetEspEnabled && client.level != null) {
+                    if (targetHealthEnabled && client.player.getLastHurtMob() instanceof net.minecraft.world.entity.player.Player attacked && attacked.isAlive()) {\n                        int hearts = Math.max(0, Math.min(10, (int)Math.ceil(attacked.getHealth() / 2.0F)));\n                        String heartLine = "♥".repeat(hearts) + "♡".repeat(10 - hearts);\n                        int hy = coordinatesEnabled ? y + 38 : y + 24;\n                        graphics.fill(7, hy - 3, 210, hy + 22, 0xAA14283A);\n                        graphics.text(client.font, "ПОСЛЕДНЯЯ ЦЕЛЬ  " + attacked.getName().getString(), 12, hy, 0xFFFFB38A);\n                        graphics.text(client.font, heartLine + "  " + String.format(java.util.Locale.ROOT, "%.1f/%.1f HP", attacked.getHealth(), attacked.getMaxHealth()), 12, hy + 11, 0xFFFF8FA8);\n                    }\n                    if (targetEspEnabled && client.level != null) {
                         net.minecraft.world.entity.player.Player target = client.level.players().stream()
                                 .filter(p -> p != client.player && p.isAlive() && client.player.hasLineOfSight(p))
                                 .filter(p -> client.player.distanceTo(p) <= 32.0F)
@@ -108,7 +108,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
             while (fullbrightKey.consumeClick()) toggleFullbright();
             while (hudKey.consumeClick()) toggleHud();
             while (coordinatesKey.consumeClick()) toggleCoordinates();
-            while (targetEspKey.consumeClick()) toggleTargetEsp();
+            while (targetEspKey.consumeClick()) toggleTargetEsp();\n            while (targetHealthKey.consumeClick()) toggleTargetHealth();
 
             boolean wantsZoom = zoomKey.isDown() && client.player != null && client.gui.screen() == null;
             if (wantsZoom && !zoomActive) {
