@@ -26,7 +26,9 @@ public final class ImbaVisualsScreen extends Screen {
         "Меняет расстояние между карточками",
         "Максимальная яркость мира (клиентская настройка)",
         "Показывает FPS и состояние модулей",
-        "Добавляет координаты игрока в HUD",\n        "Показывает оставшиеся сердца последнего атакованного игрока",\n        "Меняет цвет неба в мире"
+        "Добавляет координаты игрока в HUD",
+        "Показывает оставшиеся сердца последнего атакованного игрока",
+        "Меняет цвет неба в мире"
     };
 
     private static boolean compactMode;
@@ -176,7 +178,18 @@ public final class ImbaVisualsScreen extends Screen {
             }
             index++;
         }
-        if (count == 0) g.text(font, "Ничего не найдено. Измени запрос.", contentX, menuY + 92, 0xFF9AABBE);\n        int trackX = menuX + menuW - 13, trackY = menuY + 68, trackH = menuH - 124;\n        g.fill(trackX, trackY, trackX + 4, trackY + trackH, 0x553F566B);\n        int maxScroll = Math.max(0, count - visible);\n        int thumbH = Math.max(22, trackH * visible / Math.max(visible, count));\n        int thumbY = trackY + (maxScroll == 0 ? 0 : (trackH - thumbH) * scrollOffset / maxScroll);\n        g.fill(trackX - 2, thumbY, trackX + 6, thumbY + thumbH, accent());\n        int upY = menuY + menuH - 49, downY = menuY + menuH - 25;\n        g.fill(trackX - 5, upY, trackX + 9, upY + 18, 0xAA2C3B50);\n        g.fill(trackX - 5, downY, trackX + 9, downY + 18, 0xAA2C3B50);\n        g.text(font, "˄", trackX - 1, upY + 4, 0xFFF3F7FC);\n        g.text(font, "˅", trackX - 1, downY + 4, 0xFFF3F7FC);
+        if (count == 0) g.text(font, "Ничего не найдено. Измени запрос.", contentX, menuY + 92, 0xFF9AABBE);
+        int trackX = menuX + menuW - 13, trackY = menuY + 68, trackH = menuH - 124;
+        g.fill(trackX, trackY, trackX + 4, trackY + trackH, 0x553F566B);
+        int maxScroll = Math.max(0, count - visible);
+        int thumbH = Math.max(22, trackH * visible / Math.max(visible, count));
+        int thumbY = trackY + (maxScroll == 0 ? 0 : (trackH - thumbH) * scrollOffset / maxScroll);
+        g.fill(trackX - 2, thumbY, trackX + 6, thumbY + thumbH, accent());
+        int upY = menuY + menuH - 49, downY = menuY + menuH - 25;
+        g.fill(trackX - 5, upY, trackX + 9, upY + 18, 0xAA2C3B50);
+        g.fill(trackX - 5, downY, trackX + 9, downY + 18, 0xAA2C3B50);
+        g.text(font, "˄", trackX - 1, upY + 4, 0xFFF3F7FC);
+        g.text(font, "˅", trackX - 1, downY + 4, 0xFFF3F7FC);
         if (showHints) g.text(font, "ЛКМ — быстро изменить  •  ПКМ — подробные настройки", contentX, menuY + menuH - 25, 0xFF9AABBE);
     }
 
@@ -199,7 +212,10 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards ? "Плотно" : "Свободно";
             case 8 -> ImbaVisualsClient.isFullbright() ? "Включено" : "Выключено";
             case 9 -> ImbaVisualsClient.isHudEnabled() ? "Включено" : "Выключено";
-            case 10 -> ImbaVisualsClient.isCoordinatesEnabled() ? "Включено" : "Выключено";\n            case 11 -> ImbaVisualsClient.isTargetEspEnabled() ? "Включено" : "Выключено";\n            case 12 -> ImbaVisualsClient.isTargetHealthEnabled() ? "Включено" : "Выключено";\n            case 13 -> ImbaVisualsClient.isSkyColorEnabled() ? "Включено" : "Выключено";
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled() ? "Включено" : "Выключено";
+            case 11 -> ImbaVisualsClient.isTargetEspEnabled() ? "Включено" : "Выключено";
+            case 12 -> ImbaVisualsClient.isTargetHealthEnabled() ? "Включено" : "Выключено";
+            case 13 -> ImbaVisualsClient.isSkyColorEnabled() ? "Включено" : "Выключено";
             default -> "";
         };
     }
@@ -216,7 +232,10 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards;
             case 8 -> ImbaVisualsClient.isFullbright();
             case 9 -> ImbaVisualsClient.isHudEnabled();
-            case 10 -> ImbaVisualsClient.isCoordinatesEnabled();\n            case 11 -> ImbaVisualsClient.isTargetEspEnabled();\n            case 12 -> ImbaVisualsClient.isTargetHealthEnabled();\n            case 13 -> ImbaVisualsClient.isSkyColorEnabled();
+            case 10 -> ImbaVisualsClient.isCoordinatesEnabled();
+            case 11 -> ImbaVisualsClient.isTargetEspEnabled();
+            case 12 -> ImbaVisualsClient.isTargetHealthEnabled();
+            case 13 -> ImbaVisualsClient.isSkyColorEnabled();
             default -> false;
         };
     }
@@ -233,7 +252,10 @@ public final class ImbaVisualsScreen extends Screen {
             case 7 -> denseCards = !denseCards;
             case 8 -> ImbaVisualsClient.toggleFullbright();
             case 9 -> ImbaVisualsClient.toggleHud();
-            case 10 -> ImbaVisualsClient.toggleCoordinates();\n            case 11 -> ImbaVisualsClient.toggleTargetEsp();\n            case 12 -> ImbaVisualsClient.toggleTargetHealth();\n            case 13 -> ImbaVisualsClient.cycleSkyColor();
+            case 10 -> ImbaVisualsClient.toggleCoordinates();
+            case 11 -> ImbaVisualsClient.toggleTargetEsp();
+            case 12 -> ImbaVisualsClient.toggleTargetHealth();
+            case 13 -> ImbaVisualsClient.cycleSkyColor();
             default -> { }
         }
     }
