@@ -60,7 +60,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("imba_visuals", "status_hud"),
-                graphics -> {
+                (graphics, deltaTracker) -> {
                     Minecraft client = Minecraft.getInstance();
                     if (!hudEnabled || client.player == null || client.gui.screen() != null) return;
                     int y = 8;
