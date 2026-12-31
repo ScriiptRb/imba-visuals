@@ -11,7 +11,9 @@ public final class ImbaVisualsScreen extends Screen {
     private static final int GLASS_CARD = 0xA92B394B;
     private static final int GLASS_HOVER = 0xC0445A70;
     private static final int EDGE = 0x668FE8E2;
-    private static final int ACCENT = 0xFF91F0E2;
+    private static final int[] ACCENTS = {0xFF91F0E2, 0xFF8BB8FF, 0xFFC49BFF, 0xFFFFB28B, 0xFFFF91B8, 0xFFB4E58C};
+    private static int accentIndex = 0;
+    private static int accentColor() { return ACCENTS[Math.floorMod(accentIndex, ACCENTS.length)]; }
     private static final int WHITE = 0xFFF3F8FC;
     private static final int MUTED = 0xFF9BAEC0;
 
@@ -25,14 +27,17 @@ public final class ImbaVisualsScreen extends Screen {
         {"Тема интерфейса", "Цвет акцента", "Прозрачность стекла", "Сила блика", "Скорость анимаций", "Скругление карточек", "Масштаб интерфейса", "Положение меню", "Звуки интерфейса", "Подсказки модулей", "Поиск модулей", "Горячие клавиши", "Профили настроек", "Сохранить профиль", "Сбросить профиль", "Экспорт настроек", "Импорт настроек", "Режим для Pojav", "Сенсорное управление", "О программе"}
     };
 
-    private final boolean[][] enabled = new boolean[MODULES.length][20];
+    // Static state survives closing and reopening the menu.
+    private static final boolean[][] enabled = new boolean[MODULES.length][20];
+    private static final int[][] displayModes = new int[MODULES.length][20];
+    private static final int[][] intensities = new int[MODULES.length][20];
     private int selectedTab = 0;
     private int scrollOffset = 0;
     private boolean draggingScrollbar = false;
     private int selectedModule = -1;
-    private int accentIndex = 0;
+
     private boolean settingsOpen = false;
-    private boolean compactMode = false;
+    private static boolean compactMode = false;
 
     public ImbaVisualsScreen() {
         super(Component.literal("IMBA Visuals — Liquid Glass"));
@@ -149,9 +154,9 @@ public final class ImbaVisualsScreen extends Screen {
         g.text(this.font, MODULES[selectedTab - 1][selectedModule], sx + 16, sy + 34, WHITE);
         g.text(this.font, "Основные настройки", sx + 16, sy + 66, MUTED);
         g.text(this.font, "Включить модуль: " + (enabled[selectedTab - 1][selectedModule] ? "ДА" : "НЕТ"), sx + 16, sy + 91, WHITE);
-        g.text(this.font, "Режим отображения: стандартный", sx + 16, sy + 119, WHITE);
-        g.text(this.font, "Интенсивность: 50%", sx + 16, sy + 147, WHITE);
-        g.text(this.font, "Цвет: акцент темы", sx + 16, sy + 175, WHITE);
+        g.text(this.font, "Режим: " + new String[]{"Стандартный", "Компактный", "Расширенный"}[displayModes[selectedTab - 1][selectedModule] % 3], sx + 16, sy + 119, WHITE);
+        g.text(this.font, "Интенсивность: " + intensities[selectedTab - 1][selectedModule] + "%", sx + 16, sy + 147, WHITE);
+        g.text(this.font, "Цвет темы: " + (accentIndex + 1) + " / " + ACCENTS.length, sx + 16, sy + 175, WHITE);
         g.text(this.font, "ЛКМ по строке — изменить • ПКМ — закрыть", sx + 16, sy + 201, MUTED);
     }
 
@@ -188,8 +193,18 @@ public final class ImbaVisualsScreen extends Screen {
                 enabled[selectedTab - 1][selectedModule] = !enabled[selectedTab - 1][selectedModule];
                 return true;
             }
-            if (my >= sy + 112 && my <= sy + 190) {
-                accentIndex = (accentIndex + 1) % 6;
+            if (my >= sy + 112 && my < sy + 140) {
+                displayModes[selectedTab - 1][selectedModule] =
+                    (displayModes[selectedTab - 1][selectedModule] + 1) % 3;
+                return true;
+            }
+            if (my >= sy + 140 && my < sy + 166) {
+                intensities[selectedTab - 1][selectedModule] =
+                    (intensities[selectedTab - 1][selectedModule] + 10) % 110;
+                return true;
+            }
+            if (my >= sy + 166 && my <= sy + 194) {
+                accentIndex = (accentIndex + 1) % ACCENTS.length;
                 return true;
             }
             return true;
