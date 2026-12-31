@@ -74,6 +74,8 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                 new KeyMapping("key.imba_visuals.coordinates", GLFW.GLFW_KEY_F8, CATEGORY));
         targetEspKey = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.imba_visuals.target_esp", GLFW.GLFW_KEY_F9, CATEGORY));
+        targetHealthKey = KeyMappingHelper.registerKeyMapping(
+                new KeyMapping("key.imba_visuals.target_health", GLFW.GLFW_KEY_F10, CATEGORY));
 
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath("imba_visuals", "status_hud"),
