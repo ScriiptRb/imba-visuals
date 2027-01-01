@@ -28,6 +28,24 @@ public final class ImbaVisualsClient implements ClientModInitializer {
     private static boolean targetHealthEnabled = true;
     private static boolean skyColorEnabled;
     private static int skyColorIndex;
+    private static boolean miniMapEnabled;
+    private static boolean nameProtectEnabled;
+    private static boolean fakePlayerEnabled;
+    private static boolean swingAnimationEnabled;
+    private static boolean optimizationEnabled;
+    private static double miniMapZoom = 2.0;
+
+    public static boolean isMiniMapEnabled() { return miniMapEnabled; }
+    public static void toggleMiniMap() { miniMapEnabled = !miniMapEnabled; }
+    public static boolean isNameProtectEnabled() { return nameProtectEnabled; }
+    public static void toggleNameProtect() { nameProtectEnabled = !nameProtectEnabled; }
+    public static boolean isFakePlayerEnabled() { return fakePlayerEnabled; }
+    public static void toggleFakePlayer() { fakePlayerEnabled = !fakePlayerEnabled; }
+    public static boolean isSwingAnimationEnabled() { return swingAnimationEnabled; }
+    public static void toggleSwingAnimation() { swingAnimationEnabled = !swingAnimationEnabled; }
+    public static boolean isOptimizationEnabled() { return optimizationEnabled; }
+    public static void toggleOptimization() { optimizationEnabled = !optimizationEnabled; }
+
     private static final int[][] SKY_COLORS = {{90, 170, 255}, {170, 110, 255}, {255, 120, 150}, {90, 220, 180}, {255, 190, 90}, {235, 245, 255}};
     private static double previousGamma = 1.0;
     private static int previousFov = 70;
@@ -100,6 +118,30 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                         graphics.fill(7, hy - 3, 210, hy + 22, 0xAA14283A);
                         graphics.text(client.font, "ПОСЛЕДНЯЯ ЦЕЛЬ  " + attacked.getName().getString(), 12, hy, 0xFFFFB38A);
                         graphics.text(client.font, heartLine + "  " + String.format(java.util.Locale.ROOT, "%.1f/%.1f HP", attacked.getHealth(), attacked.getMaxHealth()), 12, hy + 11, 0xFFFF8FA8);
+                    }
+                    if (miniMapEnabled && client.level != null && client.player != null) {
+                        int mapSize = 92;
+                        int mapX = client.getWindow().getGuiScaledWidth() - mapSize - 12;
+                        int mapY = 12;
+                        graphics.fill(mapX - 3, mapY - 3, mapX + mapSize + 3, mapY + mapSize + 3, 0xAA111827);
+                        graphics.fill(mapX, mapY, mapX + mapSize, mapY + mapSize, 0xBB263449);
+                        graphics.fill(mapX + mapSize / 2 - 1, mapY + 5, mapX + mapSize / 2 + 1, mapY + mapSize - 5, 0x557DE7D5);
+                        graphics.fill(mapX + 5, mapY + mapSize / 2 - 1, mapX + mapSize - 5, mapY + mapSize / 2 + 1, 0x557DE7D5);
+                        graphics.fill(mapX + mapSize / 2 - 3, mapY + mapSize / 2 - 3, mapX + mapSize / 2 + 3, mapY + mapSize / 2 + 3, 0xFF8DE7D5);
+                        for (net.minecraft.world.entity.player.Player other : client.level.players()) {
+                            if (other == client.player || !other.isAlive()) continue;
+                            double dx = other.getX() - client.player.getX();
+                            double dz = other.getZ() - client.player.getZ();
+                            double angle = Math.toRadians(-client.player.getYRot());
+                            double rx = (dx * Math.cos(angle) - dz * Math.sin(angle)) / miniMapZoom;
+                            double rz = (dx * Math.sin(angle) + dz * Math.cos(angle)) / miniMapZoom;
+                            int px = mapX + mapSize / 2 + (int)Math.round(rx);
+                            int py = mapY + mapSize / 2 + (int)Math.round(rz);
+                            if (px >= mapX + 3 && px < mapX + mapSize - 3 && py >= mapY + 3 && py < mapY + mapSize - 3) {
+                                graphics.fill(px - 2, py - 2, px + 3, py + 3, 0xFFFF8FA8);
+                            }
+                        }
+                        graphics.text(client.font, "N", mapX + mapSize / 2 - 3, mapY + 3, 0xFFEAF2F8);
                     }
                     if (targetEspEnabled && client.level != null) {
                         net.minecraft.world.entity.player.Player target = client.level.players().stream()
