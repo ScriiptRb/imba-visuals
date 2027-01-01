@@ -2,6 +2,8 @@ package dev.imba.visuals;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.minecraft.commands.Commands;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
@@ -80,6 +82,11 @@ public final class ImbaVisualsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(Commands.literal("visual").executes(context -> {
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new ImbaVisualsScreen()));
+                    return 1;
+                })));
         openMenu = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.imba_visuals.open_menu", GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
         zoomKey = KeyMappingHelper.registerKeyMapping(
