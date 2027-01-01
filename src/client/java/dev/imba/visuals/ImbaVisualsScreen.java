@@ -13,7 +13,8 @@ public final class ImbaVisualsScreen extends Screen {
     private static final String[] CATEGORIES = {"Главная", "Интерфейс", "О проекте"};
     private static final String[] SETTINGS = {
         "Компактное меню", "Цвет акцента", "Подсказки", "Статусная строка",
-        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек", "Fullbright", "HUD", "Координаты", "Target ESP", "Сердца последней цели", "Цвет неба"
+        "Прозрачность", "Масштаб меню", "Скруглённые карточки", "Плотность карточек", "Fullbright", "HUD", "Координаты", "Target ESP", "Сердца последней цели", "Цвет неба",
+        "MiniMap", "NameProtect", "FakePlayer", "Swing Animation", "Optimization"
     };
     private static final String[] DESCRIPTIONS = {
         "Уменьшает размеры окна меню",
@@ -28,7 +29,12 @@ public final class ImbaVisualsScreen extends Screen {
         "Показывает FPS и состояние модулей",
         "Добавляет координаты игрока в HUD",
         "Показывает оставшиеся сердца последнего атакованного игрока",
-        "Меняет цвет неба в мире"
+        "Меняет цвет неба в мире",
+        "Мини-карта: игроки вокруг и направление взгляда",
+        "Локальное скрытие имени в элементах мода",
+        "Локальный визуальный маркер тестового игрока",
+        "Переключатель режима анимации взмаха",
+        "Снижает нагрузку от декоративных элементов мода"
     };
 
     private static boolean compactMode;
@@ -216,6 +222,11 @@ public final class ImbaVisualsScreen extends Screen {
             case 11 -> ImbaVisualsClient.isTargetEspEnabled() ? "Включено" : "Выключено";
             case 12 -> ImbaVisualsClient.isTargetHealthEnabled() ? "Включено" : "Выключено";
             case 13 -> ImbaVisualsClient.isSkyColorEnabled() ? "Включено" : "Выключено";
+            case 14 -> ImbaVisualsClient.isMiniMapEnabled() ? "Включено" : "Выключено";
+            case 15 -> ImbaVisualsClient.isNameProtectEnabled() ? "Включено" : "Выключено";
+            case 16 -> ImbaVisualsClient.isFakePlayerEnabled() ? "Включено" : "Выключено";
+            case 17 -> ImbaVisualsClient.isSwingAnimationEnabled() ? "Включено" : "Выключено";
+            case 18 -> ImbaVisualsClient.isOptimizationEnabled() ? "Включено" : "Выключено";
             default -> "";
         };
     }
@@ -236,6 +247,11 @@ public final class ImbaVisualsScreen extends Screen {
             case 11 -> ImbaVisualsClient.isTargetEspEnabled();
             case 12 -> ImbaVisualsClient.isTargetHealthEnabled();
             case 13 -> ImbaVisualsClient.isSkyColorEnabled();
+            case 14 -> ImbaVisualsClient.isMiniMapEnabled();
+            case 15 -> ImbaVisualsClient.isNameProtectEnabled();
+            case 16 -> ImbaVisualsClient.isFakePlayerEnabled();
+            case 17 -> ImbaVisualsClient.isSwingAnimationEnabled();
+            case 18 -> ImbaVisualsClient.isOptimizationEnabled();
             default -> false;
         };
     }
@@ -256,6 +272,11 @@ public final class ImbaVisualsScreen extends Screen {
             case 11 -> ImbaVisualsClient.toggleTargetEsp();
             case 12 -> ImbaVisualsClient.toggleTargetHealth();
             case 13 -> ImbaVisualsClient.cycleSkyColor();
+            case 14 -> ImbaVisualsClient.toggleMiniMap();
+            case 15 -> ImbaVisualsClient.toggleNameProtect();
+            case 16 -> ImbaVisualsClient.toggleFakePlayer();
+            case 17 -> ImbaVisualsClient.toggleSwingAnimation();
+            case 18 -> ImbaVisualsClient.toggleOptimization();
             default -> { }
         }
     }
