@@ -2,6 +2,8 @@ package dev.imba.visuals;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.KeyMapping;
@@ -80,6 +82,11 @@ public final class ImbaVisualsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+                dispatcher.register(ClientCommandManager.literal("visual").executes(context -> {
+                    Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new ImbaVisualsScreen()));
+                    return 1;
+                })));
         openMenu = KeyMappingHelper.registerKeyMapping(
                 new KeyMapping("key.imba_visuals.open_menu", GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
         zoomKey = KeyMappingHelper.registerKeyMapping(
@@ -152,7 +159,7 @@ public final class ImbaVisualsClient implements ClientModInitializer {
                         int ty = coordinatesEnabled ? y + 38 : y + 24;
                         if (target != null) {
                             graphics.fill(7, ty - 3, 190, ty + 22, 0xAA14283A);
-                            graphics.text(client.font, "TARGET  " + target.getName().getString(), 12, ty, 0xFFFFB38A);
+                            graphics.text(client.font, "TARGET  " + (nameProtectEnabled ? "Protected" : target.getName().getString()), 12, ty, 0xFFFFB38A);
                             graphics.text(client.font, String.format(java.util.Locale.ROOT, "%.1f blocks", client.player.distanceTo(target)),
                                     12, ty + 11, 0xFFEAF2F8);
                         }
